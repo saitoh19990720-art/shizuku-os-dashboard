@@ -223,7 +223,7 @@ export function parseImport(text: string): ImportParse {
   return { ok: true, data, present };
 }
 
-export type ImportApply = { ok: true; written: number } | { ok: false; error: string };
+export type ImportApply = { ok: true; written: number } | { ok: false; error: string; rollbackFailed?: true };
 
 /** 実際に書き込む。途中で失敗したら、書けた分を元へ戻す。 */
 export function applyImport(data: Record<string, unknown>, present: string[]): ImportApply {
@@ -291,6 +291,7 @@ export function applyImport(data: Record<string, unknown>, present: string[]): I
     if (restoreFailed.length > 0) {
       return {
         ok: false,
+        rollbackFailed: true,
         error:
           "保存に失敗し、さらに元の内容へ戻すことにも失敗しました。次のデータが新しい内容のまま残っている可能性があります：" +
           restoreFailed.join(" / ") +
@@ -316,6 +317,7 @@ export default function DataBridgeCard() {
   const [imp, setImp] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const [rollbackWarning, setRollbackWarning] = useState("");
   const [errorAction, setErrorAction] = useState<"読み込み" | "書き出し">("読み込み");
 
   const doCopy = async () => {
@@ -376,7 +378,8 @@ export default function DataBridgeCard() {
 
     const applied = applyImport(parsed.data, parsed.present);
     if (!applied.ok) {
-      setError(applied.error);
+      if (applied.rollbackFailed) setRollbackWarning(applied.error);
+      else setError(applied.error);
       return;
     }
 
@@ -435,6 +438,11 @@ export default function DataBridgeCard() {
         >
           読み込む（現在のデータを上書き）
         </button>
+        {rollbackWarning && (
+          <p role="alert" className="mt-2 rounded-xl border border-accent-400 bg-crystal-100 px-3 py-2.5 text-xs leading-relaxed text-ink">
+            {rollbackWarning}
+          </p>
+        )}
         {error && (
           <p
             role="alert"
@@ -444,7 +452,7 @@ export default function DataBridgeCard() {
             {error}
           </p>
         )}
-        {!error && (
+        {!error && !rollbackWarning && (
           <p className="mt-1 text-[11px] text-neutral2-500">
             ※上書き前に確認が出ます。バックアップは「.json ダウンロード」で作成できますが、保存データが壊れている場合は書き出せません。
           </p>
