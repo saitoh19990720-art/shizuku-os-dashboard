@@ -685,3 +685,10 @@ Microsoft Edge 158.0.4370.45 の新しい一時プロファイルで[公開Dashb
 Microsoft Edge 158.0.4370.45 の一時プロファイルで[公開Dashboard](https://shizuku-os-dashboard.vercel.app/#/dashboard)を開いた。制作候補を1件保存し、画面下に「最終保存 15:17」と表示されることを確認した。
 
 サイトの保存領域をテストデータで埋め、Edgeが容量超過エラー（`QuotaExceededError`）を返す状態で、別の制作候補を追加した。「この端末に保存できていません（1件）」と表示された時点で、「最終保存」の時刻表示は消えていた。監査時に残っていた、警告と時刻が同時に表示される事象は、この条件では再現しなかった。
+
+## 2026-11-30 追加：Edgeで本番Dashboardの制作リンクのURL形式エラーを確認
+
+Microsoft Edge 158.0.4370.45 の一時プロファイルで[公開Dashboard](https://shizuku-os-dashboard.vercel.app/#/dashboard)を開いた。「制作中リンク」に「Edge URL確認用リンク」を追加し、URL欄に `example.com` と入力した。
+
+- TabでURL欄から離れて「追加する制作リンクの表示名」欄に移ったときも、Shift+Tabで元のURL欄に戻ったときも、「URL形式が正しくありません。https:// から始まるURLか、メモ文として入力してください。」というエラー文が対象のURL欄のすぐ下に表示されていた。
+- どちらの時点でも、エラー文が対象のURL欄の説明として関連付けられていることを確認した（`aria-describedby`）。
