@@ -13,7 +13,7 @@
 ![Shizuku OS — Dashboard（カード一覧）](docs/images/screenshot-dashboard-desktop.png)
 ![Shizuku OS — Dashboard（モバイル表示）](docs/images/screenshot-dashboard-mobile.png)
 
-> スクリーンショットは 2026-11-12 に撮り直し済み（公開サイトを、保存データが空の初期表示で撮影）。デスクトップ幅（1440px）とモバイル幅（390px）で表示し、ファーストビューと主要カードが読める範囲を切り出しています（実装は全12カード）。
+> スクリーンショットは 2026-11-24 に撮り直し済み（公開版と同じビルド `main` 5b934de を、保存データが空の初期表示で撮影）。Landing はデスクトップ幅（1440px）のページ全体、Dashboard はデスクトップ幅（1440px）とモバイル幅（375px）の最初の画面、Quality Gate はモバイル幅（375px）でカードを開いた状態です（実装は全12カード・6グループ）。撮影時だけ、画面下に出る保存表示を隠しています（Quality Gate では上部の固定メニューも隠しています）。
 ![Shizuku OS — Quality Gate](docs/images/screenshot-quality-gate.png)
 
 ---
