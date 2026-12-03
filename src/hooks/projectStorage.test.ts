@@ -220,6 +220,36 @@ describe("壊れた保存値からの安全な復元", () => {
     expect(localStorage.getItem(TASKS)).toBe(TASKS_V1);
   });
 
+  it("JSONとして読めても形式が違う保存値は書き出さず、復元時に原文を保管する", () => {
+    migrateToProjectStorage();
+    const raw = '{"unexpected":"形式違い"}';
+    localStorage.setItem(scopedKey(TASKS), raw);
+
+    const exported = buildExport();
+    expect(exported.ok).toBe(false);
+    if (!exported.ok) expect(exported.error).toContain("今日の制作候補");
+    expect(localStorage.getItem(scopedKey(TASKS))).toBe(raw);
+
+    expect(applyImport({ [TASKS]: [{ id: "restored", title: "復元" }] }, [TASKS]).ok).toBe(true);
+    const recoveryKey = Object.keys(localStorage).find((key) => key.startsWith("shizuku.recovery."));
+    expect(recoveryKey).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(recoveryKey!)!)).toEqual({ key: scopedKey(TASKS), raw });
+  });
+
+  it("形式違いの原文を保管できなければ復元を中止し、元の値を残す", () => {
+    migrateToProjectStorage();
+    const raw = '{"unexpected":"形式違い"}';
+    localStorage.setItem(scopedKey(TASKS), raw);
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith("shizuku.recovery.")) throw new DOMException("QuotaExceededError");
+      return real.call(this, key, value);
+    });
+
+    expect(applyImport({ [TASKS]: [] }, [TASKS]).ok).toBe(false);
+    expect(localStorage.getItem(scopedKey(TASKS))).toBe(raw);
+  });
+
   it("正常なバックアップを復元し、壊れた原文を別に保持する", () => {
     damaged();
     const replacement = [{ id: "new", title: "復元" }];
@@ -322,10 +352,10 @@ describe("v1 import 互換と DataBridge の入出力", () => {
     migrateToProjectStorage();
 
     // v1形式のJSON（キー名は shizuku.tasks のまま）を取り込む＝DataBridge の import と同じ経路
-    safeSetItem(TASKS, [{ id: "imported", text: "取り込み" }]);
-    safeSetItem(LINKS, [{ label: "GitHub", url: "https://example.com" }]);
+    safeSetItem(TASKS, [{ id: "imported", title: "取り込み" }]);
+    safeSetItem(LINKS, [{ id: "link", label: "GitHub", url: "https://example.com" }]);
 
-    expect(localStorage.getItem(scopedKey(TASKS))).toBe('[{"id":"imported","text":"取り込み"}]');
+    expect(localStorage.getItem(scopedKey(TASKS))).toBe('[{"id":"imported","title":"取り込み"}]');
 
     const exportResult = buildExport();
     expect(exportResult.ok).toBe(true);
@@ -336,8 +366,8 @@ describe("v1 import 互換と DataBridge の入出力", () => {
     };
 
     expect(exported.version).toBe(1); // 書き出しの形は v1 のまま変えない
-    expect(exported.data[TASKS]).toEqual([{ id: "imported", text: "取り込み" }]);
-    expect(exported.data[LINKS]).toEqual([{ label: "GitHub", url: "https://example.com" }]);
+    expect(exported.data[TASKS]).toEqual([{ id: "imported", title: "取り込み" }]);
+    expect(exported.data[LINKS]).toEqual([{ id: "link", label: "GitHub", url: "https://example.com" }]);
     expect(exported.data["shizuku.condition"]).toBeUndefined(); // 体調は書き出さない
   });
 });
@@ -1560,7 +1590,7 @@ describe("記録の解除は通知を伴う経路だけ", () => {
   it("書き出し経由で解除される場合も、解除と通知が同時に起きる", () => {
     localStorage.setItem(TASKS, TASKS_V1);
     migrateToProjectStorage();
-    safeSetItem(TASKS, [{ id: "2", text: "保存済み" }]);
+    safeSetItem(TASKS, [{ id: "2", title: "保存済み" }]);
 
     failOn([scopedKey(TASKS)]);
     expect(loadInitialState<unknown>(TASKS, []).loaded).toBe(false);
