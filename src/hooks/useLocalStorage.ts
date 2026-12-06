@@ -9,6 +9,21 @@ import {
   tryResolveWriteKey,
 } from "../lib/projectStorage";
 
+function parseStoredValue<T>(key: string, raw: string): T {
+  const value: unknown = JSON.parse(raw);
+  // title がない旧形式は許容し、表示できない形式の値は復旧対象にする。
+  if (
+    key === "shizuku.tasks" &&
+    (!Array.isArray(value) || value.some((task: unknown) => {
+      if (typeof task !== "object" || task === null || Array.isArray(task)) return true;
+      return "title" in task && typeof task.title !== "string";
+    }))
+  ) {
+    throw new Error("Invalid saved tasks");
+  }
+  return value as T;
+}
+
 // 「この端末に保存できなかったキー」を覚えておく小さな置き場。
 // 保存に失敗しても画面は止めないが、黙って捨てない（利用者に知らせる）。
 let failedKeys: string[] = [];
@@ -123,7 +138,7 @@ export function useStoredValue<T>(key: string, initialValue: T): T {
   const raw = useSyncExternalStore(subscribeStoredValue, getRawSnapshot, getRawSnapshot);
   if (raw == null) return initialValue;
   try {
-    return JSON.parse(raw) as T;
+    return parseStoredValue<T>(key, raw);
   } catch {
     return initialValue;
   }
@@ -168,7 +183,7 @@ export function loadInitialState<T>(
   if (!read.ok) return { value: initialValue, loaded: false, boundProject };
   try {
     return {
-      value: read.raw !== null ? (JSON.parse(read.raw) as T) : initialValue,
+      value: read.raw !== null ? parseStoredValue<T>(key, read.raw) : initialValue,
       loaded: true,
       boundProject,
     };
