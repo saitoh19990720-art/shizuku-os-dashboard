@@ -133,7 +133,7 @@ export default function TaskCard() {
         <button
           type="button"
           onClick={clearDemo}
-          className="mt-2 min-h-[44px] w-full rounded-xl text-xs text-neutral2-500 underline-offset-2 transition-colors hover:bg-main-50 hover:text-accent-600 hover:underline"
+          className="mt-2 min-h-[44px] w-full rounded-xl text-xs text-neutral2-500 underline-offset-2 transition-colors hover:bg-main-50 hover:text-[#4068A8] hover:underline"
         >
           デモ候補を消す
         </button>
