@@ -153,6 +153,9 @@ export function buildExport(): ExportResult {
     }
     try {
       data[k] = read.raw !== null ? JSON.parse(read.raw) : null;
+      if (read.raw !== null && !VALIDATORS[k](data[k])) {
+        return { ok: false, error: `「${KEY_LABEL[k] ?? k}」の保存データの形式が正しくないため、書き出しを中止しました。元のデータは残っています。` };
+      }
     } catch {
       return { ok: false, error: `「${KEY_LABEL[k] ?? k}」の保存データが壊れているため、書き出しを中止しました。元のデータは残っています。` };
     }
@@ -256,7 +259,9 @@ export function applyImport(data: Record<string, unknown>, present: string[]): I
   for (const k of present) {
     const raw = backup.get(k);
     if (raw == null) continue;
-    try { JSON.parse(raw); continue; } catch { /* 原文を保管する */ }
+    try {
+      if (VALIDATORS[k](JSON.parse(raw))) continue;
+    } catch { /* 原文を保管する */ }
     try {
       const prefix = `shizuku.recovery.${Date.now()}.`;
       let n = 0;
